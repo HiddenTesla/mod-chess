@@ -1,0 +1,1853 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system,
+    sans-serif;
+  background:
+    radial-gradient(circle at 50% 0%, #33414f 0%, #1a2128 55%, #10151a 100%)
+      fixed;
+  color: #e8e2d4;
+}
+
+:root {
+  /* 棋子字体，由「显示 → 棋子和棋盘」对话框修改 */
+  --piece-font: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2",
+    "DejaVu Sans", sans-serif;
+  --piece-font-scale: 0.78;
+  /* 棋盘配色，由「显示 → 棋子和棋盘」对话框修改 */
+  --board-bg-top: #f4e0b6;
+  --board-bg-mid: #e9cf9b;
+  --board-bg-bottom: #d9b77e;
+  --board-light: #f0d9b5;
+  --board-dark: #b58863;
+  --board-border: #6f4d26;
+}
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.game {
+  --board-w: min(88vw, 62vh, 620px);
+  /* 编辑面板放在棋盘左侧时的宽度，脚本按此计算可用空间 */
+  --edit-w: 268px;
+  --moves-w: 232px;
+
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 16px 40px;
+}
+
+.game__main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+}
+
+.game__board-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+.game__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 14px;
+  width: var(--board-w);
+}
+
+.game__title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.4em;
+  text-indent: 0.4em;
+  color: #f0e6cf;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- 人机切换（棋盘上下两侧） ---------- */
+
+.board-side__modes {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.18);
+  pointer-events: auto;
+}
+
+.board-side__modes[hidden] {
+  display: none;
+}
+
+.board-side__mode {
+  appearance: none;
+  padding: 1px 7px;
+  border: 0;
+  background: transparent;
+  color: #c9bfa8;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  text-indent: 0;
+  cursor: pointer;
+}
+
+.board-side__mode:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.board-side__mode.is-active {
+  background: #b02e26;
+  color: #ffffff;
+}
+
+.board-side__mode:focus-visible {
+  outline: 2px solid #e0b163;
+  outline-offset: -2px;
+}
+
+/* ---------- 菜单栏 ---------- */
+
+.menubar {
+  display: flex;
+  gap: 2px;
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  backdrop-filter: blur(8px);
+}
+
+.menubar__item {
+  position: relative;
+}
+
+.menubar__button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #d7cfbd;
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.menubar__button:hover,
+.menubar__item.is-open .menubar__button {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.menubar__button:focus-visible {
+  outline: 2px solid #e0b163;
+  outline-offset: -2px;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 180px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #20272e;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  z-index: 50;
+}
+
+.menu[hidden] {
+  display: none;
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: 100%;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #d7cfbd;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.menu__shortcut {
+  font-size: 12px;
+  color: #7f8790;
+}
+
+/* 可勾选的菜单项（如「翻转棋盘」） */
+.menu__check {
+  font-size: 12px;
+  color: #e0b163;
+  visibility: hidden;
+}
+
+.menu__item[aria-checked="true"] .menu__check {
+  visibility: visible;
+}
+
+.menu__item:hover,
+.menu__item:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  outline: none;
+}
+
+/* 二级菜单：在父菜单项右侧展开 */
+.menu__submenu {
+  position: relative;
+}
+
+.menu__arrow {
+  font-size: 11px;
+  color: #7f8790;
+}
+
+.menu--submenu {
+  top: -6px;
+  left: calc(100% + 6px);
+  min-width: 168px;
+}
+
+.menu__separator {
+  height: 1px;
+  margin: 6px 4px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ---------- 棋盘 ---------- */
+
+.board-wrap {
+  position: relative;
+  width: var(--board-w);
+}
+
+/* 棋盘上下端的白黑标识，翻转视角时对调 */
+.board-side {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.board-side::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.board-side--top {
+  bottom: 100%;
+  margin-bottom: 2px;
+}
+
+.board-side--bottom {
+  top: 100%;
+  margin-top: 2px;
+}
+
+.board-side--white {
+  color: #f0e6cf;
+}
+
+.board-side--black {
+  color: #93a6b8;
+}
+
+.board-side--black::before {
+  background: #22262b;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+
+.board {
+  --cell: calc(var(--board-w) / 8);
+  --piece-size: calc(var(--cell) * 0.86);
+
+  position: relative;
+  width: var(--board-w);
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.45));
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.board__layer {
+  position: absolute;
+  inset: 0;
+}
+
+.board__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.board__background {
+  fill: var(--board-bg-mid);
+}
+
+.board__square--light {
+  fill: var(--board-light);
+}
+
+.board__square--dark {
+  fill: var(--board-dark);
+}
+
+.board__coord {
+  font-family: "Segoe UI", "PingFang SC", system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0;
+  pointer-events: none;
+}
+
+.board__coord--light {
+  fill: var(--board-dark);
+  opacity: 0.85;
+}
+
+.board__coord--dark {
+  fill: var(--board-light);
+  opacity: 0.85;
+}
+
+.board__frame {
+  fill: none;
+  stroke: var(--board-border);
+  stroke-width: 4;
+}
+
+/* ---------- 走法提示 ---------- */
+
+.board__layer--markers,
+.board__layer--pieces {
+  pointer-events: none;
+}
+
+.marker {
+  position: absolute;
+  width: calc(var(--cell) * 0.28);
+  height: calc(var(--cell) * 0.28);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(37, 94, 62, 0.55);
+  box-shadow: 0 0 0 max(1px, calc(var(--cell) * 0.02)) rgba(255, 255, 255, 0.35);
+}
+
+/* 吃过路兵等空格吃子：圆环标记 */
+.marker--capture {
+  width: calc(var(--cell) * 0.72);
+  height: calc(var(--cell) * 0.72);
+  background: transparent;
+  border: max(2px, calc(var(--cell) * 0.045)) solid rgba(179, 46, 38, 0.85);
+  box-shadow: 0 0 10px rgba(179, 46, 38, 0.4);
+}
+
+/* 送将走法：叉号标记，仅提示不执行 */
+.marker--forbidden {
+  width: calc(var(--cell) * 0.32);
+  height: calc(var(--cell) * 0.32);
+  background: rgba(214, 96, 42, 0.16);
+  border: max(1px, calc(var(--cell) * 0.022)) solid rgba(196, 74, 30, 0.95);
+  box-shadow: none;
+}
+
+.marker--forbidden::before,
+.marker--forbidden::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 76%;
+  height: max(1.5px, calc(var(--cell) * 0.028));
+  border-radius: 2px;
+  background: rgba(196, 74, 30, 0.95);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.marker--forbidden::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+/* ---------- 送将提示：高亮攻击我方王的棋子 ---------- */
+
+.board__layer--fx {
+  pointer-events: none;
+}
+
+/* 拖曳落点框 */
+.board__layer--drop {
+  pointer-events: none;
+}
+
+.drop-cell {
+  position: absolute;
+  width: var(--cell);
+  height: var(--cell);
+  transform: translate(-50%, -50%);
+  border-radius: 12px;
+  border: max(1px, calc(var(--cell) * 0.03)) dashed rgba(224, 177, 99, 0.9);
+  background: rgba(224, 177, 99, 0.1);
+}
+
+.drop-cell--forbidden {
+  border-color: rgba(214, 96, 42, 0.95);
+  background: rgba(214, 96, 42, 0.12);
+}
+
+.drop-cell--muted {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: transparent;
+}
+
+/* 「提示」推荐走法：起点虚线、落点实线 + 记谱标签 */
+.hint-ring {
+  position: absolute;
+  width: calc(var(--piece-size) * 1.35);
+  height: calc(var(--piece-size) * 1.35);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+
+.hint-ring--from {
+  border: max(2px, calc(var(--piece-size) * 0.05)) dashed
+    rgba(255, 214, 120, 1);
+  box-shadow: 0 0 12px rgba(255, 205, 90, 0.55);
+}
+
+.hint-ring--to {
+  border: max(2px, calc(var(--piece-size) * 0.05)) solid
+    rgba(255, 205, 90, 0.98);
+  box-shadow:
+    0 0 18px rgba(255, 205, 90, 0.6),
+    inset 0 0 14px rgba(255, 205, 90, 0.35);
+  animation: hint-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes hint-pulse {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(0.9);
+    opacity: 0.65;
+  }
+}
+
+.hint-label {
+  position: absolute;
+  transform: translate(-50%, calc(-50% - var(--piece-size) * 1.1));
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 205, 90, 0.7);
+  background: rgba(24, 30, 36, 0.92);
+  color: #ffd97a;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.attacker-ring {
+  --shake: calc(var(--piece-size) * 0.05);
+
+  position: absolute;
+  width: calc(var(--piece-size) * 1.5);
+  height: calc(var(--piece-size) * 1.5);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: max(2px, calc(var(--piece-size) * 0.045)) dashed
+    rgba(74, 168, 255, 0.95);
+  box-shadow:
+    0 0 16px rgba(74, 168, 255, 0.55),
+    inset 0 0 14px rgba(74, 168, 255, 0.35);
+  animation: attacker-spin 3.2s linear infinite;
+}
+
+.attacker-ring--pinned {
+  border-style: solid;
+  border-color: rgba(255, 96, 72, 0.95);
+  box-shadow:
+    0 0 22px rgba(255, 96, 72, 0.75),
+    inset 0 0 18px rgba(255, 96, 72, 0.45);
+}
+
+@keyframes attacker-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+/* 点击送将点位后的震动反馈 */
+.attacker-ring.is-shaking {
+  animation: attacker-shake 460ms ease-in-out 2;
+}
+
+@keyframes attacker-shake {
+  0%,
+  100% {
+    transform: translate(-50%, -50%);
+  }
+  25% {
+    transform: translate(calc(-50% - var(--shake)), calc(-50% + var(--shake)));
+  }
+  50% {
+    transform: translate(calc(-50% + var(--shake)), -50%);
+  }
+  75% {
+    transform: translate(calc(-50% - var(--shake)), calc(-50% - var(--shake)));
+  }
+}
+
+/* ---------- 棋子 ---------- */
+
+.piece {
+  position: absolute;
+  width: var(--piece-size);
+  height: var(--piece-size);
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-family: var(--piece-font);
+  font-size: calc(var(--piece-size) * var(--piece-font-scale));
+  font-weight: 400;
+  line-height: 1;
+}
+
+.piece--white {
+  color: #2a2f35;
+  background: radial-gradient(
+    circle at 34% 28%,
+    #ffffff 0%,
+    #f4eee0 52%,
+    #d8ceb6 100%
+  );
+  box-shadow:
+    0 3px 5px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(90, 80, 60, 0.35),
+    inset 0 -3px 6px rgba(120, 110, 90, 0.25);
+}
+
+.piece--black {
+  color: #f4efe2;
+  background: radial-gradient(
+    circle at 34% 28%,
+    #55606b 0%,
+    #303840 52%,
+    #171b20 100%
+  );
+  box-shadow:
+    0 3px 5px rgba(0, 0, 0, 0.4),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* 被吃子的目标棋子：红圈提示 */
+.piece--capture::before {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  border-radius: 50%;
+  border: calc(var(--piece-size) * 0.05) solid rgba(179, 46, 38, 0.85);
+  box-shadow: 0 0 10px rgba(179, 46, 38, 0.4);
+}
+
+/* 送将的吃子目标：橙色虚线圈 */
+.piece--capture-forbidden::before {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  border-radius: 50%;
+  border: calc(var(--piece-size) * 0.05) dashed rgba(214, 96, 42, 0.95);
+}
+
+/* 上一步落点 */
+.piece--last {
+  outline: calc(var(--piece-size) * 0.035) solid rgba(96, 150, 210, 0.8);
+  outline-offset: calc(var(--piece-size) * 0.04);
+}
+
+/* 上一步的起点：刚走的子原来的位置（与落点同一配色） */
+.origin-mark {
+  position: absolute;
+  width: calc(var(--cell) * 0.82);
+  height: calc(var(--cell) * 0.82);
+  transform: translate(-50%, -50%);
+  border-radius: calc(var(--cell) * 0.14);
+  border: max(2px, calc(var(--cell) * 0.04)) dashed rgba(64, 126, 196, 0.9);
+  background: rgba(96, 150, 210, 0.18);
+}
+
+/* 当前选中的棋子 */
+.piece--selected {
+  transform: translate(-50%, -50%) scale(1.06);
+  outline: calc(var(--piece-size) * 0.05) solid rgba(224, 177, 99, 0.95);
+  outline-offset: calc(var(--piece-size) * 0.04);
+  z-index: 2;
+}
+
+/* 被将军的王 */
+.piece--check::before {
+  content: "";
+  position: absolute;
+  inset: -10%;
+  border-radius: 50%;
+  border: calc(var(--piece-size) * 0.06) solid rgba(224, 60, 45, 0.95);
+  box-shadow: 0 0 14px rgba(224, 60, 45, 0.55);
+  animation: piece-check-pulse 900ms ease-in-out infinite;
+}
+
+/* 将杀：败方王被红叉锁死 + 光晕闪两下，取代将军的呼吸红圈 */
+.piece--mated::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background-image:
+    linear-gradient(
+      45deg,
+      transparent 46%,
+      rgba(224, 60, 45, 0.58) 46%,
+      rgba(224, 60, 45, 0.58) 54%,
+      transparent 54%
+    ),
+    linear-gradient(
+      -45deg,
+      transparent 46%,
+      rgba(224, 60, 45, 0.58) 46%,
+      rgba(224, 60, 45, 0.58) 54%,
+      transparent 54%
+    );
+  opacity: 0;
+  animation:
+    piece-mate-in 240ms ease-out forwards,
+    piece-mate-glow 360ms ease-out 2 240ms;
+}
+
+/* 动画播完后的静态状态（翻转视角、重绘时不再重播） */
+.piece--mated--static::before {
+  opacity: 0.85;
+  animation: none;
+}
+
+/* 逼和：无子可动的王罩上灰网 + 冷蓝虚线圈，表示“和” */
+.piece--stalemated::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  border: max(1.5px, calc(var(--piece-size) * 0.05)) dashed
+    rgba(93, 119, 131, 0.85);
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(93, 119, 131, 0.45) 0 1.5px,
+      transparent 1.5px 9px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(93, 119, 131, 0.45) 0 1.5px,
+      transparent 1.5px 9px
+    );
+  opacity: 0;
+  animation: piece-stalemate-in 260ms ease-out forwards;
+}
+
+/* 动画播完后的静态状态 */
+.piece--stalemated--static::before {
+  opacity: 1;
+  animation: none;
+}
+
+@keyframes piece-stalemate-in {
+  from {
+    opacity: 0;
+    transform: scale(0.62);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes piece-mate-in {
+  from {
+    opacity: 0;
+    transform: scale(1.28);
+  }
+  to {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+}
+
+@keyframes piece-mate-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(224, 60, 45, 0);
+  }
+  50% {
+    box-shadow: 0 0 20px 7px rgba(224, 60, 45, 0.5);
+  }
+}
+
+/* 攻击我方王的棋子：点击送将点位后震动 */
+.piece.is-shaking {
+  animation: piece-shake 460ms ease-in-out 2;
+}
+
+/* 行棋动画中的棋子：置于其它棋子之上 */
+.piece--moving {
+  z-index: 3;
+  pointer-events: none;
+}
+
+@keyframes piece-shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: calc(var(--piece-size) * -0.06) 0;
+  }
+  50% {
+    translate: calc(var(--piece-size) * 0.06) 0;
+  }
+  75% {
+    translate: calc(var(--piece-size) * -0.04) 0;
+  }
+}
+
+@keyframes piece-check-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+/* 拖曳中的棋子浮层 */
+.drag-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.92;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5));
+}
+
+/* 被拖起的棋子/棋盒按钮变淡 */
+.piece.is-drag-source,
+.edit-piece.is-drag-source {
+  opacity: 0.3;
+}
+
+/* ---------- 状态栏 ---------- */
+
+.game__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  color: #c9bfa8;
+}
+
+.game__status::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--status-color, #f0e6cf);
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.45);
+}
+
+.game__status[data-turn="black"] {
+  --status-color: #93a6b8;
+}
+
+.game__status[data-turn="draw"] {
+  --status-color: #8b939c;
+  box-shadow: none;
+}
+
+.game__status[data-state="check"] {
+  color: #f0b45a;
+}
+
+.game__status[data-state="check"]::before {
+  background: #f0b45a;
+  box-shadow: 0 0 10px rgba(240, 180, 90, 0.7);
+}
+
+.game__status[data-state="over"] {
+  color: #ecdfbf;
+  font-weight: 600;
+}
+
+.game__status[data-state="edit"] {
+  color: #e0c48a;
+}
+
+.game__status[data-state="edit"]::before {
+  background: #e0b163;
+  box-shadow: 0 0 10px rgba(224, 177, 99, 0.6);
+}
+
+/* AI 思考中：呼吸圆点 */
+.game__status[data-state="thinking"] {
+  color: #9fd8c7;
+}
+
+.game__status[data-state="thinking"]::before {
+  background: #63d0b2;
+  box-shadow: 0 0 10px rgba(99, 208, 178, 0.7);
+  animation: status-thinking 900ms ease-in-out infinite;
+}
+
+/* 回放：静态蓝灰圆点 */
+.game__status[data-state="replay"] {
+  color: #b9c7d3;
+}
+
+.game__status[data-state="replay"]::before {
+  background: #7f9cb5;
+  box-shadow: 0 0 8px rgba(127, 156, 181, 0.6);
+}
+
+@keyframes status-thinking {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.55);
+    opacity: 0.45;
+  }
+}
+
+/* 终局说明（将死 / 逼和 / 判和）：在状态栏下方另起一行 */
+.game__result {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  color: #9aa3ad;
+}
+
+.game__result[hidden] {
+  display: none;
+}
+
+/* ---------- 编辑棋局面板 ---------- */
+
+.edit-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: var(--board-w);
+  padding: 10px 12px;
+  border: 1px dashed rgba(224, 177, 99, 0.45);
+  border-radius: 12px;
+  background: rgba(224, 177, 99, 0.07);
+}
+
+.edit-panel[hidden] {
+  display: none;
+}
+
+/* 宽屏编辑：编辑面板放到棋盘左侧（脚本按可用宽度切换 is-edit-left） */
+.game.is-edit-left .game__board-col {
+  display: grid;
+  grid-template-columns: var(--edit-w) var(--board-w);
+  grid-template-areas:
+    "edit board"
+    "edit bar";
+  align-items: start;
+}
+
+.game.is-edit-left .board-wrap {
+  grid-area: board;
+}
+
+.game.is-edit-left .game__bar {
+  grid-area: bar;
+}
+
+.game.is-edit-left .edit-panel {
+  grid-area: edit;
+  gap: 8px;
+  width: auto;
+  min-height: 0;
+  /* 高度与棋盘一致，内容过多时面板内部滚动 */
+  max-height: var(--board-w);
+  align-self: stretch;
+  overflow: auto;
+  padding: 10px 12px;
+}
+
+/* 左侧栏较窄：整体收紧尺寸，避免面板内部滚动 */
+.game.is-edit-left .edit-panel__palettes,
+.game.is-edit-left .edit-palette {
+  gap: 4px;
+}
+
+.game.is-edit-left .edit-piece {
+  width: 30px;
+  height: 30px;
+  font-size: 19px;
+}
+
+.game.is-edit-left .edit-panel__tools {
+  gap: 4px;
+}
+
+.game.is-edit-left .edit-panel__tools .button {
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.game.is-edit-left .edit-turn__option {
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+/* 工具按钮固定在面板底部，滚动时也随时可用 */
+.game.is-edit-left .edit-panel__tools {
+  position: sticky;
+  bottom: -10px;
+  z-index: 1;
+  margin: auto -12px -10px;
+  padding: 8px 12px 10px;
+  border-top: 1px solid rgba(224, 177, 99, 0.25);
+  background: rgba(38, 43, 48, 0.94);
+  backdrop-filter: blur(4px);
+}
+
+/* 左侧栏较窄：FEN 标签与载入按钮一行，输入框独占一行 */
+.game.is-edit-left .edit-fen {
+  flex-wrap: wrap;
+}
+
+.game.is-edit-left .edit-fen__label {
+  order: 1;
+}
+
+.game.is-edit-left #edit-load-fen {
+  order: 2;
+  margin-left: auto;
+}
+
+.game.is-edit-left .edit-fen__input {
+  order: 3;
+  flex-basis: 100%;
+}
+
+.game.is-edit-left .edit-panel__cancel {
+  margin-left: 0;
+}
+
+.edit-panel__palettes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 棋盒行顺序跟随棋盘朝向：翻转视角后白方在上 */
+.edit-panel__palettes.is-flipped {
+  flex-direction: column-reverse;
+}
+
+.edit-fen {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.edit-fen__label {
+  flex: none;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: #9aa3ad;
+}
+
+.edit-fen__input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.28);
+  color: #e8e2d4;
+  font-family: "Cascadia Mono", "Consolas", "JetBrains Mono", monospace;
+  font-size: 12px;
+}
+
+.edit-fen__input:focus-visible {
+  outline: 2px solid #e0b163;
+  outline-offset: 1px;
+}
+
+.edit-panel__warning {
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid rgba(200, 69, 60, 0.45);
+  border-radius: 8px;
+  background: rgba(176, 46, 38, 0.16);
+  color: #f3b4ad;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.edit-panel__warning[hidden] {
+  display: none;
+}
+
+.edit-panel__notice {
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid rgba(224, 177, 99, 0.45);
+  border-radius: 8px;
+  background: rgba(224, 177, 99, 0.12);
+  color: #e8cf9c;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.edit-panel__notice[hidden] {
+  display: none;
+}
+
+.edit-palette {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.edit-piece {
+  width: 34px;
+  height: 34px;
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--piece-font);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.edit-piece--white {
+  color: #2a2f35;
+  background: radial-gradient(
+    circle at 34% 28%,
+    #ffffff 0%,
+    #f4eee0 52%,
+    #d8ceb6 100%
+  );
+  box-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.3),
+    inset 0 0 0 1px rgba(90, 80, 60, 0.35);
+}
+
+.edit-piece--black {
+  color: #f4efe2;
+  background: radial-gradient(
+    circle at 34% 28%,
+    #55606b 0%,
+    #303840 52%,
+    #171b20 100%
+  );
+  box-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+.edit-piece:hover {
+  transform: translateY(-1px);
+}
+
+.edit-piece.is-active {
+  outline: 2px solid #e0b163;
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 3px rgba(224, 177, 99, 0.25),
+    0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.edit-panel__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.edit-panel__tools .button.is-active {
+  border-color: #e0b163;
+  background: rgba(224, 177, 99, 0.18);
+  color: #f0e6cf;
+}
+
+.edit-turn {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+}
+
+.edit-turn__option {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #9aa3ad;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.edit-turn__option + .edit-turn__option {
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.edit-turn__option:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e8e2d4;
+}
+
+.edit-turn__option.is-active {
+  background: rgba(176, 46, 38, 0.32);
+  color: #ffffff;
+}
+
+.edit-turn__option[data-edit-turn="black"].is-active {
+  background: rgba(74, 84, 96, 0.55);
+}
+
+.edit-panel__cancel {
+  margin-left: auto;
+}
+
+/* ---------- 编辑：右键「放置/擦除」菜单 ---------- */
+
+.piece-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+}
+
+.piece-menu-backdrop[hidden] {
+  display: none;
+}
+
+.piece-menu {
+  position: fixed;
+  z-index: 96;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: #232a31;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+}
+
+.piece-menu[hidden] {
+  display: none;
+}
+
+.piece-menu__row {
+  display: flex;
+  gap: 4px;
+}
+
+/* 与棋盘一致：标准视图黑方在上，翻转后白方在上 */
+.piece-menu__row--black {
+  order: 1;
+}
+
+.piece-menu__row--white {
+  order: 2;
+}
+
+.piece-menu.is-flipped .piece-menu__row--black {
+  order: 2;
+}
+
+.piece-menu.is-flipped .piece-menu__row--white {
+  order: 1;
+}
+
+.piece-menu .edit-piece:focus-visible {
+  outline: 2px solid #e0b163;
+  outline-offset: 2px;
+}
+
+.piece-menu__erase {
+  order: 3;
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8e2d4;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.piece-menu__erase:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ---------- 棋谱 ---------- */
+
+.moves {
+  display: flex;
+  flex-direction: column;
+  width: var(--moves-w);
+  height: var(--board-w);
+  padding: 10px 12px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.moves__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+
+.moves__title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  color: #8b939c;
+}
+
+.moves__styles {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* 导出对话框里用 hidden 隐藏格式区；display:flex 会盖掉 hidden，需显式处理 */
+.moves__styles[hidden] {
+  display: none;
+}
+
+.moves__style {
+  padding: 1px 5px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #8b939c;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.moves__style:hover {
+  color: #dbe2e9;
+}
+
+.moves__style[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.16);
+  color: #f1f5f9;
+}
+
+/* 导出对话框里的格式切换：比棋谱里的按钮稍大一点 */
+.dialog .moves__styles {
+  align-self: flex-start;
+}
+
+.dialog .moves__style {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+.dialog .moves__style:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.moves__list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  font-family: "Cascadia Mono", "Consolas", "JetBrains Mono", monospace;
+  font-size: 13px;
+  line-height: 1.85;
+}
+
+.moves__san {
+  white-space: nowrap;
+}
+
+/* 可点击回看的着法 */
+.moves__san[data-ply] {
+  padding: 0 3px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.moves__san[data-ply]:hover {
+  color: #f1f5f9;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.moves__san.is-current {
+  color: #ffd98a;
+  background: rgba(255, 217, 138, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 217, 138, 0.35);
+}
+
+.moves__row {
+  display: grid;
+  grid-template-columns: 2.6em 1fr 1fr;
+  gap: 4px;
+}
+
+.moves__no {
+  color: #767e87;
+}
+
+.moves__san--white {
+  color: #eee5d0;
+}
+
+.moves__san--black {
+  color: #9fc2e8;
+}
+
+.moves__gap {
+  color: #5f676f;
+}
+
+.moves__san.is-latest {
+  font-weight: 700;
+}
+
+.moves__empty {
+  color: #6f7780;
+}
+
+@media (max-width: 900px) {
+  .game__main {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .moves {
+    width: var(--board-w);
+    height: auto;
+    max-height: 132px;
+  }
+}
+
+/* ---------- 对话框 ---------- */
+
+.dialog {
+  width: min(560px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  background: #232a31;
+  color: #e8e2d4;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.dialog::backdrop {
+  background: rgba(8, 12, 16, 0.6);
+  backdrop-filter: blur(3px);
+}
+
+.dialog__form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px 22px;
+}
+
+.dialog__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #f0e6cf;
+}
+
+.dialog__hint {
+  margin: 0;
+  font-size: 13px;
+  color: #9aa3ad;
+}
+
+.dialog__textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.28);
+  color: #e8e2d4;
+  font-family: "Cascadia Mono", "Consolas", "JetBrains Mono", monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.dialog__textarea:focus-visible {
+  outline: 2px solid #e0b163;
+  outline-offset: 1px;
+}
+
+.dialog__error {
+  margin: 0;
+  font-size: 13px;
+  color: #f08c84;
+}
+
+/* 解析成功后的反馈：多行文本按行显示 */
+.dialog__result {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(126, 217, 168, 0.35);
+  border-radius: 8px;
+  background: rgba(74, 222, 128, 0.08);
+  color: #bfe8cf;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.confirm__message {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #d7cfbd;
+}
+
+.font-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 4px 0;
+}
+
+.font-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.font-option:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.font-option:has(input:checked) {
+  border-color: #c8453c;
+  background: rgba(176, 46, 38, 0.16);
+}
+
+.font-option:has(input:focus-visible) {
+  outline: 2px solid #e0b163;
+  outline-offset: 2px;
+}
+
+.font-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.font-option__preview {
+  font-size: 26px;
+  line-height: 1.25;
+  letter-spacing: 0.06em;
+  color: #f7eeda;
+  white-space: nowrap;
+}
+
+.font-option__name {
+  font-size: 14px;
+  color: #e8e2d4;
+}
+
+.font-option__note {
+  font-size: 12px;
+  color: #9aa3ad;
+}
+
+/* ---------- 棋子和棋盘对话框 ---------- */
+
+#appearance-form {
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+.appearance__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.appearance__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #c9b28a;
+}
+
+/* 棋盘样式的缩略预览：底色渐变 + 棋盘格 + 一枚棋子 */
+.font-option__preview--board {
+  position: relative;
+  height: 54px;
+  margin-bottom: 2px;
+  border-radius: 6px;
+  background: linear-gradient(
+    180deg,
+    var(--preview-top) 0%,
+    var(--preview-mid) 55%,
+    var(--preview-bottom) 100%
+  );
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+  overflow: hidden;
+}
+
+.font-option__preview--board::before {
+  content: "";
+  position: absolute;
+  inset: 8px 10px;
+  border: 1px solid var(--preview-line);
+  background-image: conic-gradient(
+    var(--preview-light) 25%,
+    var(--preview-dark) 0 50%,
+    var(--preview-light) 0 75%,
+    var(--preview-dark) 0
+  );
+  background-size: 16px 16px;
+  opacity: 0.95;
+}
+
+.font-option__preview--board::after {
+  content: "♞";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e7dfcd 70%);
+  color: #2a2f35;
+  box-shadow:
+    inset 0 0 0 1px #c8a86a,
+    0 1px 2px rgba(0, 0, 0, 0.35);
+  font-family: var(--piece-font);
+  font-size: 15px;
+  line-height: 22px;
+  text-align: center;
+}
+
+/* ---------- 升变对话框 ---------- */
+
+.promotion-options {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 4px 0;
+}
+
+.promotion-option {
+  width: 58px;
+  height: 58px;
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--piece-font);
+  font-size: 38px;
+  line-height: 1;
+  cursor: pointer;
+  color: #2a2f35;
+  background: radial-gradient(
+    circle at 34% 28%,
+    #ffffff 0%,
+    #f4eee0 52%,
+    #d8ceb6 100%
+  );
+  box-shadow:
+    0 3px 5px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(90, 80, 60, 0.35);
+}
+
+.promotion-option--black {
+  color: #f4efe2;
+  background: radial-gradient(
+    circle at 34% 28%,
+    #55606b 0%,
+    #303840 52%,
+    #171b20 100%
+  );
+  box-shadow:
+    0 3px 5px rgba(0, 0, 0, 0.4),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+.promotion-option:hover {
+  transform: translateY(-1px);
+}
+
+.promotion-option:focus-visible {
+  outline: 2px solid #e0b163;
+  outline-offset: 2px;
+}
+
+/* ---------- 人机设置 ---------- */
+
+.ai-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 2px 0;
+}
+
+.ai-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.ai-row__side {
+  flex: none;
+  width: 3em;
+  font-size: 14px;
+  color: #e8e2d4;
+}
+
+.ai-row__side--white {
+  color: #f0e6cf;
+}
+
+.ai-row__side--black {
+  color: #93a6b8;
+}
+
+.ai-row__note {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: #9aa3ad;
+  text-align: right;
+}
+
+.ai-row__modes {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.ai-row__mode {
+  appearance: none;
+  padding: 5px 14px;
+  border: 0;
+  background: transparent;
+  color: #c9bfa8;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ai-row__mode:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ai-row__mode.is-active {
+  background: #b02e26;
+  color: #ffffff;
+}
+
+.ai-row__mode:focus-visible {
+  outline: 2px solid #e0b163;
+  outline-offset: -2px;
+}
+
+.ai-row__level {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.28);
+  color: #e8e2d4;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ai-row__level:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ai-row__level:focus-visible {
+  outline: 2px solid #e0b163;
+  outline-offset: 1px;
+}
+
+.dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.button {
+  appearance: none;
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8e2d4;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.button:disabled:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.button--small {
+  padding: 6px 14px;
+  font-size: 13px;
+  border-radius: 7px;
+}
+
+/* 回放导航这类单字按钮：横向内边距更小，避免状态栏换行 */
+.button--nav {
+  padding: 6px 9px;
+}
+
+.button:focus-visible {
+  outline: 2px solid #e0b163;
+  outline-offset: 2px;
+}
+
+.button--primary {
+  border-color: #c8453c;
+  background: #b02e26;
+  color: #ffffff;
+}
+
+.button--primary:hover {
+  background: #c8453c;
+}

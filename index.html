@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>国际象棋</title>
+    <link
+      rel="icon"
+      id="favicon"
+      type="image/svg+xml"
+      href="/favicon-white.svg"
+    />
+  </head>
+  <body>
+    <div class="app">
+      <nav class="menubar" aria-label="主菜单">
+        <div class="menubar__item">
+          <button
+            type="button"
+            class="menubar__button"
+            id="menu-match-button"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-controls="menu-match"
+          >
+            对局
+          </button>
+          <ul
+            class="menu"
+            id="menu-match"
+            role="menu"
+            aria-labelledby="menu-match-button"
+            hidden
+          >
+            <li role="none">
+              <button
+                type="button"
+                class="menu__item"
+                role="menuitem"
+                data-action="undo"
+              >
+                <span>悔棋</span>
+                <span class="menu__shortcut">Ctrl+Z</span>
+              </button>
+            </li>
+            <li class="menu__separator" role="separator"></li>
+            <li role="none">
+              <button
+                type="button"
+                class="menu__item"
+                role="menuitem"
+                data-action="new-game"
+              >
+                新的一局…
+              </button>
+            </li>
+            <li role="none">
+              <button
+                type="button"
+                class="menu__item"
+                role="menuitem"
+                data-action="ai-settings"
+              >
+                人机设置…
+              </button>
+            </li>
+            <li class="menu__separator" role="separator"></li>
+            <li role="none">
+              <button
+                type="button"
+                class="menu__item"
+                role="menuitem"
+                data-action="edit-position"
+              >
+                编辑棋局…
+              </button>
+            </li>
+            <li role="none">
+              <button
+                type="button"
+                class="menu__item"
+                role="menuitem"
+                data-action="export-fen"
+              >
+                导出…
+              </button>
+            </li>
+            <li role="none">
+              <button
+                type="button"
+                class="menu__item"
+                role="menuitem"
+                data-action="import-game"
+              >
+                导入棋谱…
+              </button>
+            </li>
+          </ul>
+        </div>
+        <div class="menubar__item">
+          <button
+            type="button"
+            class="menubar__button"
+            id="menu-display-button"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-controls="menu-display"
+          >
+            显示
+          </button>
+          <ul
+            class="menu"
+            id="menu-display"
+            role="menu"
+            aria-labelledby="menu-display-button"
+            hidden
+          >
+            <li role="none">
+              <button
+                type="button"
+                class="menu__item"
+                role="menuitem"
+                data-action="open-appearance-dialog"
+              >
+                棋子和棋盘…
+              </button>
+            </li>
+            <li class="menu__separator" role="separator"></li>
+            <li role="none">
+              <button
+                type="button"
+                class="menu__item"
+                role="menuitem"
+                data-action="reset-appearance"
+              >
+                恢复默认外观
+              </button>
+            </li>
+            <li class="menu__separator" role="separator"></li>
+            <li role="none">
+              <button
+                type="button"
+                class="menu__item"
+                role="menuitemcheckbox"
+                aria-checked="false"
+                data-action="flip-board"
+              >
+                <span>翻转棋盘</span>
+                <span class="menu__check" aria-hidden="true">✓</span>
+              </button>
+            </li>
+            <li class="menu__separator" role="separator"></li>
+            <li role="none">
+              <button
+                type="button"
+                class="menu__item"
+                role="menuitemcheckbox"
+                aria-checked="true"
+                data-action="toggle-sound"
+              >
+                <span>音效</span>
+                <span class="menu__check" aria-hidden="true">✓</span>
+              </button>
+            </li>
+            <li class="menu__separator" role="separator"></li>
+            <li class="menu__submenu" role="none">
+              <button
+                type="button"
+                class="menu__item menu__item--submenu"
+                role="menuitem"
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-controls="menu-animation"
+                data-submenu
+              >
+                <span>行棋动画</span>
+                <span class="menu__arrow" aria-hidden="true">▸</span>
+              </button>
+              <ul
+                class="menu menu--submenu"
+                id="menu-animation"
+                role="menu"
+                aria-label="行棋动画"
+                hidden
+              >
+                <li role="none">
+                  <button
+                    type="button"
+                    class="menu__item"
+                    role="menuitemradio"
+                    aria-checked="false"
+                    data-action="move-animation"
+                    data-level="0"
+                  >
+                    <span>无动画</span>
+                    <span class="menu__check" aria-hidden="true">✓</span>
+                  </button>
+                </li>
+                <li role="none">
+                  <button
+                    type="button"
+                    class="menu__item"
+                    role="menuitemradio"
+                    aria-checked="false"
+                    data-action="move-animation"
+                    data-level="1"
+                  >
+                    <span>1 级（最慢）</span>
+                    <span class="menu__check" aria-hidden="true">✓</span>
+                  </button>
+                </li>
+                <li role="none">
+                  <button
+                    type="button"
+                    class="menu__item"
+                    role="menuitemradio"
+                    aria-checked="false"
+                    data-action="move-animation"
+                    data-level="2"
+                  >
+                    <span>2 级</span>
+                    <span class="menu__check" aria-hidden="true">✓</span>
+                  </button>
+                </li>
+                <li role="none">
+                  <button
+                    type="button"
+                    class="menu__item"
+                    role="menuitemradio"
+                    aria-checked="true"
+                    data-action="move-animation"
+                    data-level="3"
+                  >
+                    <span>3 级</span>
+                    <span class="menu__check" aria-hidden="true">✓</span>
+                  </button>
+                </li>
+                <li role="none">
+                  <button
+                    type="button"
+                    class="menu__item"
+                    role="menuitemradio"
+                    aria-checked="false"
+                    data-action="move-animation"
+                    data-level="4"
+                  >
+                    <span>4 级</span>
+                    <span class="menu__check" aria-hidden="true">✓</span>
+                  </button>
+                </li>
+                <li role="none">
+                  <button
+                    type="button"
+                    class="menu__item"
+                    role="menuitemradio"
+                    aria-checked="false"
+                    data-action="move-animation"
+                    data-level="5"
+                  >
+                    <span>5 级（最快）</span>
+                    <span class="menu__check" aria-hidden="true">✓</span>
+                  </button>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <main class="game">
+        <header class="game__header">
+          <h1 class="game__title">国际象棋</h1>
+        </header>
+        <div class="game__main">
+          <div class="game__board-col">
+            <div class="board-wrap">
+              <div
+                class="board-side board-side--top board-side--black"
+                id="board-side-top"
+              >
+                <span class="board-side__name">黑方</span>
+                <div
+                  class="board-side__modes"
+                  role="group"
+                  aria-label="黑方对战方式"
+                >
+                  <button type="button" class="board-side__mode" data-ai-mode="human">
+                    人类
+                  </button>
+                  <button type="button" class="board-side__mode" data-ai-mode="ai">
+                    AI
+                  </button>
+                </div>
+              </div>
+              <div class="board" id="board" aria-label="国际象棋棋盘"></div>
+              <div
+                class="board-side board-side--bottom board-side--white"
+                id="board-side-bottom"
+              >
+                <span class="board-side__name">白方</span>
+                <div
+                  class="board-side__modes"
+                  role="group"
+                  aria-label="白方对战方式"
+                >
+                  <button type="button" class="board-side__mode" data-ai-mode="human">
+                    人类
+                  </button>
+                  <button type="button" class="board-side__mode" data-ai-mode="ai">
+                    AI
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div
+              class="edit-panel"
+              id="edit-panel"
+              role="group"
+              aria-label="编辑棋局"
+              hidden
+            >
+              <div class="edit-panel__palettes">
+                <div
+                  class="edit-palette"
+                  id="edit-palette-black"
+                  role="toolbar"
+                  aria-label="黑方棋子"
+                ></div>
+                <div
+                  class="edit-palette"
+                  id="edit-palette-white"
+                  role="toolbar"
+                  aria-label="白方棋子"
+                ></div>
+              </div>
+              <div class="edit-fen">
+                <span class="edit-fen__label">FEN</span>
+                <input
+                  class="edit-fen__input"
+                  id="edit-fen"
+                  type="text"
+                  readonly
+                  spellcheck="false"
+                  aria-label="当前局面 FEN"
+                />
+                <button
+                  type="button"
+                  class="button button--small"
+                  id="edit-load-fen"
+                  title="粘贴 FEN 载入当前编辑局面"
+                >
+                  载入…
+                </button>
+              </div>
+              <p
+                class="edit-panel__warning"
+                id="edit-warning"
+                role="alert"
+                hidden
+              ></p>
+              <p
+                class="edit-panel__notice"
+                id="edit-notice"
+                role="status"
+                hidden
+              ></p>
+              <div class="edit-panel__tools">
+                <button
+                  type="button"
+                  class="button button--small"
+                  id="edit-erase"
+                  aria-pressed="false"
+                >
+                  橡皮擦
+                </button>
+                <button
+                  type="button"
+                  class="button button--small"
+                  id="edit-clear"
+                  title="清空棋盘，只保留双方的王"
+                >
+                  清空
+                </button>
+                <button
+                  type="button"
+                  class="button button--small"
+                  id="edit-initial"
+                  title="恢复初始局面"
+                >
+                  初始
+                </button>
+                <button
+                  type="button"
+                  class="button button--small"
+                  id="edit-flip"
+                  aria-pressed="false"
+                  title="以棋盘中心翻转视角（180°），局面不变"
+                >
+                  翻转
+                </button>
+                <button
+                  type="button"
+                  class="button button--small"
+                  id="edit-swap"
+                  title="双方互换：棋子换成对方同兵种，并上下翻转使白方仍在下"
+                >
+                  交换
+                </button>
+                <div class="edit-turn" role="group" aria-label="走子方">
+                  <button
+                    type="button"
+                    class="edit-turn__option is-active"
+                    data-edit-turn="white"
+                    aria-pressed="true"
+                  >
+                    白方走
+                  </button>
+                  <button
+                    type="button"
+                    class="edit-turn__option"
+                    data-edit-turn="black"
+                    aria-pressed="false"
+                  >
+                    黑方走
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  class="button button--small edit-panel__cancel"
+                  id="edit-cancel"
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  class="button button--small button--primary"
+                  id="edit-done"
+                >
+                  完成
+                </button>
+              </div>
+            </div>
+            <div class="game__bar">
+              <footer class="game__status" id="status" aria-live="polite"></footer>
+              <button
+                type="button"
+                class="button button--small button--nav"
+                id="replay-back"
+                title="退一步（←）"
+              >
+                退
+              </button>
+              <button
+                type="button"
+                class="button button--small button--nav"
+                id="replay-forward"
+                title="进一步（→）"
+              >
+                进
+              </button>
+              <button
+                type="button"
+                class="button button--small"
+                id="hint-button"
+                title="提示：让 AI 推荐一步（不会落子）"
+              >
+                提示
+              </button>
+              <button
+                type="button"
+                class="button button--small"
+                id="undo-button"
+                title="悔棋（Ctrl+Z）"
+              >
+                悔棋
+              </button>
+              <p class="game__result" id="game-result" role="status" hidden></p>
+            </div>
+          </div>
+          <section class="moves" aria-label="棋谱">
+            <div class="moves__head">
+              <h2 class="moves__title">棋谱</h2>
+              <div
+                class="moves__styles"
+                id="moves-styles"
+                role="group"
+                aria-label="记谱方式"
+              ></div>
+            </div>
+            <ol class="moves__list" id="moves" aria-live="polite"></ol>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <dialog
+      class="dialog"
+      id="appearance-dialog"
+      aria-labelledby="appearance-dialog-title"
+    >
+      <form class="dialog__form" id="appearance-form" method="dialog">
+        <h2 class="dialog__title" id="appearance-dialog-title">棋子和棋盘</h2>
+        <p class="dialog__hint">
+          调整棋子字体、字形与棋盘样式，仅使用本机已安装字体。
+        </p>
+        <div class="appearance__section">
+          <h3 class="appearance__title">棋子字体</h3>
+          <div
+            class="font-options"
+            id="font-options"
+            role="radiogroup"
+            aria-label="棋子字体"
+          ></div>
+        </div>
+        <div class="appearance__section">
+          <h3 class="appearance__title">棋子字形</h3>
+          <div
+            class="font-options"
+            id="glyph-options"
+            role="radiogroup"
+            aria-label="棋子字形"
+          ></div>
+        </div>
+        <div class="appearance__section">
+          <h3 class="appearance__title">棋盘样式</h3>
+          <div
+            class="font-options"
+            id="board-options"
+            role="radiogroup"
+            aria-label="棋盘样式"
+          ></div>
+        </div>
+        <div class="dialog__actions">
+          <button type="submit" class="button" value="cancel">取消</button>
+          <button type="submit" class="button button--primary" value="apply">
+            确定
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="fen-dialog" aria-labelledby="fen-title">
+      <form class="dialog__form" id="fen-form" method="dialog">
+        <h2 class="dialog__title" id="fen-title">FEN</h2>
+        <p class="dialog__hint" id="fen-hint"></p>
+        <div
+          class="moves__styles"
+          id="fen-formats"
+          role="group"
+          aria-label="导出格式"
+          hidden
+        ></div>
+        <textarea
+          class="dialog__textarea"
+          id="fen-text"
+          rows="6"
+          spellcheck="false"
+          aria-label="FEN 文本"
+        ></textarea>
+        <p class="dialog__error" id="fen-error" role="alert" hidden></p>
+        <p class="dialog__result" id="fen-result" role="status" hidden></p>
+        <div class="dialog__actions">
+          <button type="submit" class="button" value="cancel">关闭</button>
+          <button type="button" class="button" id="fen-check" hidden>校验</button>
+          <button type="button" class="button button--primary" id="fen-confirm">
+            复制
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="import-dialog" aria-labelledby="import-title">
+      <form class="dialog__form" id="import-form" method="dialog">
+        <h2 class="dialog__title" id="import-title">导入棋谱</h2>
+        <p class="dialog__hint">
+          自动识别常见格式：PGN（取 FEN 标签与着法）、FEN + moves 着法、startpos moves
+          着法、只有着法，或只有 FEN 的局面。着法支持 UCI（e2e4）、长代数（e2-e4、Ng1-f3）与
+          SAN（Nf3、exd5、O-O、e8=Q+）。
+        </p>
+        <textarea
+          class="dialog__textarea"
+          id="import-text"
+          rows="6"
+          spellcheck="false"
+          aria-label="棋谱文本"
+          placeholder="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 moves e2e4 e7e5"
+        ></textarea>
+        <p class="dialog__error" id="import-error" role="alert" hidden></p>
+        <p class="dialog__result" id="import-result" role="status" hidden></p>
+        <div class="dialog__actions">
+          <button type="submit" class="button" value="cancel">取消</button>
+          <button type="button" class="button" id="import-check">
+            校验
+          </button>
+          <button
+            type="button"
+            class="button button--primary"
+            id="import-confirm"
+          >
+            导入
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog
+      class="dialog"
+      id="new-game-dialog"
+      aria-labelledby="new-game-title"
+    >
+      <form class="dialog__form" id="new-game-form" method="dialog">
+        <h2 class="dialog__title" id="new-game-title">新的一局</h2>
+        <p class="dialog__hint">
+          开始一局新棋。每一方都可以交给电脑，也可在对局中通过「对局 → 人机设置…」修改。
+        </p>
+        <div
+          class="ai-options"
+          id="new-game-ai"
+          role="group"
+          aria-label="对战方式"
+        ></div>
+        <div class="dialog__actions">
+          <button type="submit" class="button" value="cancel">取消</button>
+          <button type="submit" class="button button--primary" value="start">
+            开始
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="ai-dialog" aria-labelledby="ai-dialog-title">
+      <form class="dialog__form" id="ai-form" method="dialog">
+        <h2 class="dialog__title" id="ai-dialog-title">人机对战设置</h2>
+        <p class="dialog__hint">
+          白黑双方可以各自选择人类或 AI，并单独设置难度。点「确定」后生效。
+        </p>
+        <div
+          class="ai-options"
+          id="ai-options"
+          role="group"
+          aria-label="对战方式"
+        ></div>
+        <div
+          class="ai-options ai-options--hint"
+          id="ai-hint"
+          role="group"
+          aria-label="提示难度"
+        ></div>
+        <div class="dialog__actions">
+          <button type="submit" class="button" value="cancel">取消</button>
+          <button type="submit" class="button button--primary" value="confirm">
+            确定
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="confirm-dialog" aria-labelledby="confirm-title">
+      <form class="dialog__form" id="confirm-form" method="dialog">
+        <h2 class="dialog__title" id="confirm-title">确认</h2>
+        <p class="confirm__message" id="confirm-message"></p>
+        <div class="dialog__actions">
+          <button type="submit" class="button" value="cancel">取消</button>
+          <button type="submit" class="button button--primary" value="confirm">
+            确定
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog
+      class="dialog"
+      id="promotion-dialog"
+      aria-labelledby="promotion-title"
+    >
+      <form class="dialog__form" method="dialog">
+        <h2 class="dialog__title" id="promotion-title">兵升变</h2>
+        <p class="dialog__hint" id="promotion-hint">选择升变的棋子</p>
+        <div
+          class="promotion-options"
+          id="promotion-options"
+          role="group"
+          aria-label="升变棋子"
+        ></div>
+        <div class="dialog__actions">
+          <button type="submit" class="button" value="cancel">取消</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
