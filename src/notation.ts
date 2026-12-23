@@ -38,13 +38,25 @@ const CN_NAMES: Record<PieceType, string> = {
   pawn: "兵",
 };
 
+// 繁体译法：国际象棋棋子名称采用港台译名，注意王后不可写作「王後」；
+// castling 在繁中惯称「入堡」，分短入堡（王翼）与長入堡（后翼）。
+const CN_NAMES_TRADITIONAL: Record<PieceType, string> = {
+  king: "國王",
+  queen: "王后",
+  rook: "城堡",
+  bishop: "主教",
+  knight: "骑士",
+  pawn: "士兵",
+};
+
 // 棋谱可选的渲染方式
-export type NotationStyle = "san" | "uci" | "chinese";
+export type NotationStyle = "san" | "uci" | "chinese" | "chineseTraditional";
 
 export const NOTATION_STYLE_NAMES: Record<NotationStyle, string> = {
   san: "SAN",
   uci: "UCI",
   chinese: "中文",
+  chineseTraditional: "繁体译法",
 };
 
 // 按钮显示顺序
@@ -52,6 +64,7 @@ export const NOTATION_STYLES: readonly NotationStyle[] = [
   "san",
   "uci",
   "chinese",
+  "chineseTraditional",
 ];
 
 export function cellToSquare(cell: Cell): string {
@@ -73,6 +86,8 @@ export interface FormattedMove {
   uci: string;
   // 中文描述，如 "马g1-f3"、"兵e5xd6"
   chinese: string;
+  // 繁体译法中文描述，如 "骑士g1-f3"、"士兵e5xd6"
+  chineseTraditional: string;
 }
 
 function disambiguation(
@@ -118,7 +133,9 @@ export function formatMove(
     : "";
   const uci = `${fromSq}${toSq}${promoLower}`;
 
-  if (!piece) return { san: "", uci, chinese: "" };
+  if (!piece) {
+    return { san: "", uci, chinese: "", chineseTraditional: "" };
+  }
 
   // 走完后的局面：用于 + / # 后缀
   const after = applyMove(grid, ctx, from, to, move);
@@ -144,18 +161,31 @@ export function formatMove(
   }
   san += suffix;
 
-  let chinese: string;
-  if (move.castle === "kingside") {
-    chinese = "王翼易位";
-  } else if (move.castle === "queenside") {
-    chinese = "后翼易位";
-  } else {
-    chinese = `${CN_NAMES[piece.type]}${fromSq}${move.capture ? "x" : "-"}${toSq}`;
-    if (move.promotion) chinese += `=${CN_NAMES[move.promotion]}`;
-  }
-  chinese += suffix;
+  const formatChinese = (
+    names: Record<PieceType, string>,
+    kingsideText: string,
+    queensideText: string,
+  ): string => {
+    let text: string;
+    if (move.castle === "kingside") {
+      text = kingsideText;
+    } else if (move.castle === "queenside") {
+      text = queensideText;
+    } else {
+      text = `${names[piece.type]}${fromSq}${move.capture ? "x" : "-"}${toSq}`;
+      if (move.promotion) text += `=${names[move.promotion]}`;
+    }
+    return text + suffix;
+  };
 
-  return { san, uci, chinese };
+  const chinese = formatChinese(CN_NAMES, "王翼易位", "后翼易位");
+  const chineseTraditional = formatChinese(
+    CN_NAMES_TRADITIONAL,
+    "短入堡",
+    "長入堡",
+  );
+
+  return { san, uci, chinese, chineseTraditional };
 }
 
 // 从当前局面倒推每一步走子前的局面，再渲染整份棋谱。
@@ -194,7 +224,7 @@ export function formatHistory(
     const piece = beforeGrids[i][record.from.row][record.from.col];
     moves[i] = piece
       ? formatMove(beforeGrids[i], ctx, record.from, move)
-      : { san: "", uci: "", chinese: "" };
+      : { san: "", uci: "", chinese: "", chineseTraditional: "" };
   }
 
   return moves;
