@@ -12,5 +12,8 @@
   "devDependencies": {
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
+  },
+  "optionalDependencies": {
+    "@rolldown/binding-win32-x64-msvc": "^1.5.1"
   }
 }
