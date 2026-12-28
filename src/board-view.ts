@@ -2,7 +2,7 @@
 import { createBoardSvg } from "./board";
 import { ARIA, pieceByIdSelector } from "./constants";
 import { boardFlipMenuItem, boardEl } from "./elements";
-import { displayX, displayY } from "./geometry";
+import { arrowGeometry, ARROW_TAIL_OFFSET, displayX, displayY } from "./geometry";
 import { getPieceLabel, PIECE_CN_NAMES } from "./glyphs";
 import { closePieceMenu } from "./edit-mode";
 import { applyMoveAnimation } from "./move-animation";
@@ -18,8 +18,26 @@ import {
   state,
   terminalEffectShown,
 } from "./store";
-import type { MoveHint, Piece } from "./types";
-import { END_CHECKMATE, END_STALEMATE, PIECE_KING } from "./types";
+import type { Cell, MoveHint, Piece, PieceType } from "./types";
+import {
+  END_CHECKMATE,
+  END_STALEMATE,
+  PIECE_BISHOP,
+  PIECE_KING,
+  PIECE_QUEEN,
+  PIECE_ROOK,
+} from "./types";
+
+// 长走棋子：可达格用箭头表示
+const SLIDER_TYPES: readonly PieceType[] = [
+  PIECE_ROOK,
+  PIECE_BISHOP,
+  PIECE_QUEEN,
+];
+
+function isSliderType(type: PieceType): boolean {
+  return SLIDER_TYPES.includes(type);
+}
 
 let svgWrap: HTMLElement;
 let markersEl: HTMLElement;
@@ -125,18 +143,65 @@ export function createPieceEl(piece: Piece): HTMLElement {
   return el;
 }
 
-function createMarkerEl(move: MoveHint): HTMLElement {
+// 走法标记：长走棋子（车/象/后）用箭头串，其余棋子用圆点
+function createDotEl(move: MoveHint): HTMLElement {
   const el = document.createElement("div");
-  if (!move.legal) {
-    el.className = "marker marker--forbidden";
-    el.title = "此走法会导致自家王被将军";
-  } else if (move.capture) {
-    el.className = "marker marker--capture";
-  } else {
-    el.className = "marker";
-  }
+  el.className = move.capture ? "marker marker--capture" : "marker";
   el.style.left = `${displayX(move.col)}%`;
   el.style.top = `${displayY(move.row)}%`;
+  return el;
+}
+
+// 车/象/后的可达格：沿每条射线首尾相接排成一串箭头，每格一个箭头。
+// 不是长走棋子时返回空数组（由调用方改用圆点）。
+function createArrowEls(): HTMLElement[] {
+  const selected = state.selected;
+  if (!selected) return [];
+  const piece = state.grid[selected.row]?.[selected.col];
+  if (!piece || !isSliderType(piece.type)) return [];
+
+  // 按射线方向分组：同一方向上的可达格依次相连
+  const rays = new Map<string, MoveHint[]>();
+  for (const move of state.moves) {
+    if (!move.legal || move.capture) continue;
+    const key = `${Math.sign(move.col - selected.col)},${Math.sign(
+      move.row - selected.row,
+    )}`;
+    const ray = rays.get(key);
+    if (ray) ray.push(move);
+    else rays.set(key, [move]);
+  }
+
+  const els: HTMLElement[] = [];
+  for (const ray of rays.values()) {
+    // 由近及远排序，形成箭头串
+    ray.sort(
+      (a, b) =>
+        (a.col - selected.col) ** 2 +
+        (a.row - selected.row) ** 2 -
+        ((b.col - selected.col) ** 2 + (b.row - selected.row) ** 2),
+    );
+    let prev: Cell = selected;
+    for (const move of ray) {
+      const el = createArrowElBetween(prev, move);
+      if (el) els.push(el);
+      prev = move;
+    }
+  }
+  return els;
+}
+
+// 生成一根箭头：from 为箭头起点格，to 为箭头终点格
+function createArrowElBetween(from: Cell, to: Cell): HTMLElement | null {
+  // 第一根箭头从棋子边缘伸出，后面的箭头接在前一个可达格的中心
+  const tailOffset = from === state.selected ? ARROW_TAIL_OFFSET : 0;
+  const geo = arrowGeometry(from, to, tailOffset);
+  const el = document.createElement("div");
+  el.className = "move-arrow";
+  el.style.left = `${geo.left}%`;
+  el.style.top = `${geo.top}%`;
+  el.style.width = `calc(var(--cell) * ${geo.length})`;
+  el.style.transform = `translate(-50%, -50%) rotate(${geo.angle}deg)`;
   return el;
 }
 
@@ -164,12 +229,30 @@ export function renderMarkers(): void {
     els.push(origin);
   }
 
-  // 空格的走法标记；吃过路兵的目标格也是空格，需要保留标记
-  els.push(
-    ...state.moves
-      .filter((move) => !move.capture || move.enPassant)
-      .map((move) => createMarkerEl(move)),
-  );
+  // 送将走法：叉号标记，仅提示不执行
+  for (const move of state.moves) {
+    if (move.legal) continue;
+    const el = document.createElement("div");
+    el.className = "marker marker--forbidden";
+    el.title = "此走法会导致自家王被将军";
+    el.style.left = `${displayX(move.col)}%`;
+    el.style.top = `${displayY(move.row)}%`;
+    els.push(el);
+  }
+
+  // 车/象/后的可达格用箭头串表示，其余棋子用圆点
+  const arrows = createArrowEls();
+  if (arrows.length > 0) {
+    els.push(...arrows);
+  } else {
+    // 空格的走法标记；吃过路兵的目标格也是空格，需要保留标记
+    els.push(
+      ...state.moves
+        .filter((move) => move.legal && (!move.capture || move.enPassant))
+        .map((move) => createDotEl(move)),
+    );
+  }
+
   markersEl.replaceChildren(...els);
 }
 

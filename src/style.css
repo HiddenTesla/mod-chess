@@ -396,6 +396,42 @@ body {
   box-shadow: 0 0 10px rgba(179, 46, 38, 0.4);
 }
 
+/* 车/象/后的可达格：指向目标的箭头 */
+.move-arrow {
+  position: absolute;
+  height: calc(var(--cell) * 0.16);
+  transform-origin: center center;
+  pointer-events: none;
+}
+
+.move-arrow::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: calc(var(--cell) * 0.26);
+  top: 50%;
+  height: 100%;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    rgba(37, 94, 62, 0.28),
+    rgba(37, 94, 62, 0.85)
+  );
+}
+
+.move-arrow::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: calc(var(--cell) * 0.26);
+  height: calc(var(--cell) * 0.26);
+  transform: translateY(-50%);
+  background: rgba(37, 94, 62, 0.85);
+  clip-path: polygon(0% 0%, 100% 50%, 0% 100%);
+}
+
 /* 送将走法：叉号标记，仅提示不执行 */
 .marker--forbidden {
   width: calc(var(--cell) * 0.32);
